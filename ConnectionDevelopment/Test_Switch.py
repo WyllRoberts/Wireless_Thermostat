@@ -3,6 +3,8 @@ import socket
 CLIENTS_ALLOWED = 1
 PORT = 5000
 
+#TODO Write a 
+
 def SendMessage(socket):
     try:
         message = input("What message do you want to send?")

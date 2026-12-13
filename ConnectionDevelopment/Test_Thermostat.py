@@ -1,35 +1,73 @@
 import socket
 import time
+import sys
 
-def Connect():
+#CHANGE TO THE DEVICE NAME OF THE HOST
+HOST = "AGDEV06"
+RECV_TIMEOUT = 15
+
+#Globals
+HostIP = ""
+
+def CreateConnection():
+    global HostIP
+    #Gets the IP address for the host based on the given device name
+    notConnected = True
+    while(notConnected):
+        global HostIP
+        try:
+            print("Attempting to connect to host")
+            ClientSocket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            ClientSocket.settimeout(RECV_TIMEOUT)
+            HostIP = socket.gethostbyname(HOST)
+            notConnected = False
+        except socket.gaierror:
+            print("Host could not be found on network.\n" \
+            "Check host and client are on and connected" \
+            "Waiting 15 Seconds then retrying")
+            time.sleep(15)
+    return ClientSocket
+
+def Connect(CltSocket:socket):
+    global HostIP
     #Connects to the server
     notConnected = True
     while(notConnected):
         try:
             print("Connecting")
-            ClientSocket.connect((HostName, 5000))
+            CltSocket.connect((HostIP, 5000))
             print("Connected")
             notConnected = False
-        except ConnectionRefusedError:
+        except ConnectionRefusedError as ex:
             print("Server Either Refused Connection or Hasn't Started \n" \
             "Will Reattempt in 3 Second")
             time.sleep(3)
+        except OSError as ex:
+            CltSocket.close()
+            CltSocket = CreateConnection()
+    return CltSocket
+            
 
-def ReceiveMessages():
+def ReceiveMessages(CltSocket:socket):
     while(True):
-            data = ClientSocket.recv(1024)
-            print(data.decode())
+            try:
+                data = CltSocket.recv(1024)
+                print(data.decode())
+            except TimeoutError:
+                print("Recv Timed Out, Assuming Connection Lost \n"
+                      "Attempting Reconnect")
+                Connect(CltSocket=CltSocket)
 
-#Gets the IP address for the host based on the given device name
-#CHANGE TO THE DEVICE NAME OF THE HOST
-HOST = "Wylls_Laptop"
-ClientSocket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-HostName = socket.gethostbyname(HOST)
-
-Connect()
-
-while(True):
-    try:
-        ReceiveMessages()
-    except ConnectionResetError:
-        print("Server Closed, Attempting to Reconnect")
+def main():
+    ClientSocket = CreateConnection()
+    ClientSocket = Connect(ClientSocket)
+    while(True):
+        try:
+            ReceiveMessages(ClientSocket)
+        except ConnectionResetError:
+            print("Server Closed, Attempting to Reconnect")
+            ClientSocket = Connect(ClientSocket)
+        except OSError:
+            ClientSocket = CreateConnection()
+if(__name__ == "__main__"):
+    main()
