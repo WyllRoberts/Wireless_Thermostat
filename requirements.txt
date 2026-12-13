@@ -1,0 +1,4 @@
+gpiozero
+Adafruit-Blinka
+board
+adafruit_ads1x15
