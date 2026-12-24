@@ -1,10 +1,12 @@
 import socket
 import time
 import sys
+import random
 
 #CHANGE TO THE DEVICE NAME OF THE HOST
-HOST = "AGDEV06"
+HOST = "Wylls_Laptop"
 RECV_TIMEOUT = 15
+RECONNECT_TIMEOUT_MAX = 1
 
 #Globals
 HostIP = ""
@@ -23,7 +25,7 @@ def CreateConnection():
             notConnected = False
         except socket.gaierror:
             print("Host could not be found on network.\n" \
-            "Check host and client are on and connected" \
+            "Check host and client are on and connecten\n" \
             "Waiting 15 Seconds then retrying")
             time.sleep(15)
     return ClientSocket
@@ -33,8 +35,10 @@ def Connect(CltSocket:socket):
     #Connects to the server
     notConnected = True
     while(notConnected):
+        print("Connecting")
+        time.sleep(random.randint(0, RECONNECT_TIMEOUT_MAX))
         try:
-            print("Connecting")
+            
             CltSocket.connect((HostIP, 5000))
             print("Connected")
             notConnected = False
@@ -43,20 +47,26 @@ def Connect(CltSocket:socket):
             "Will Reattempt in 3 Second")
             time.sleep(3)
         except OSError as ex:
+            time.sleep(random.randint(0, RECONNECT_TIMEOUT_MAX))
             CltSocket.close()
             CltSocket = CreateConnection()
     return CltSocket
             
 
-def ReceiveMessages(CltSocket:socket):
+def ReceiveMessages(CltSocket:socket.socket):
     while(True):
             try:
+                receivedMessage = "F"
                 data = CltSocket.recv(1024)
-                print(data.decode())
+                if(data != ""):
+                    print(data.decode())
+                    receivedMessage = "T"
+                    CltSocket.send(receivedMessage.encode())
             except TimeoutError:
                 print("Recv Timed Out, Assuming Connection Lost \n"
                       "Attempting Reconnect")
-                Connect(CltSocket=CltSocket)
+                CltSocket.close()
+                CltSocket = Connect(CreateConnection())
 
 def main():
     ClientSocket = CreateConnection()
@@ -67,7 +77,7 @@ def main():
         except ConnectionResetError:
             print("Server Closed, Attempting to Reconnect")
             ClientSocket = Connect(ClientSocket)
-        except OSError:
+        except OSError as ex:
             ClientSocket = CreateConnection()
 if(__name__ == "__main__"):
     main()
