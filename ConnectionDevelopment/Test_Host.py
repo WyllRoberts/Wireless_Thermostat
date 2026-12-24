@@ -1,29 +1,65 @@
 import socket
+import time
+import random
 
 CLIENTS_ALLOWED = 1
 PORT = 5000
+CHECK_INTERVAL = 7
+RECONNECT_TIMEOUT_MAX = 1
+HOSTNAME = socket.gethostbyname_ex(socket.gethostname())
 
-#TODO Write a 
+def CreateNewSocket():
+    global HostSocket
+    HostSocket = socket.socket(socket.AF_INET)
+    HostSocket.bind(('0.0.0.0', PORT))
+    HostSocket.listen(CLIENTS_ALLOWED)
 
-def SendMessage(socket):
-    try:
-        message = input("What message do you want to send?")
-        socket.send(message.encode())
-    except Exception as ex:
-        print(f"An Error Occured: {ex}")
+def ListenForClient():
+    #Begins looking for clients and connects to them after a disconnect
+    time.sleep(random.randint(0, RECONNECT_TIMEOUT_MAX))
+    HostSocket.settimeout(None)
+    print(f"Server Listening on {HOSTNAME}:{str(PORT)}")
+    ClientSocket, ClientAddr= HostSocket.accept()
+    HostSocket.settimeout(15)
+    print("Found Client")
+    return ClientSocket
 
-#Creates the host socket, finds the ip address(hostName) and port, and binds the socket to the ip and port
-HostSocket = socket.socket(socket.AF_INET)
-hostName = socket.gethostbyname_ex(socket.gethostname())
+def SendMessage(socket:socket.socket):
+         messageYetToSend = True
+         while(messageYetToSend):
+            try:
+                time.sleep(CHECK_INTERVAL)
+                message = "Test Message"
+                print("Sending Message")
+                socket.send(message.encode())
+                messageReceived = socket.recv(1024)
+                if(messageReceived.decode() == 'T'):
+                     continue
+                else:
+                     raise ConnectionAbortedError
+                messageYetToSend = True
+            except ConnectionAbortedError:
+                ListenForClient()
+                print("Error occured when trying to send message. \n"
+                "Reestablishing Connection\n")
+            except TimeoutError:
+                 print("Response from client not received, Assuming lost connection")
+                 ListenForClient()
 
-HostSocket.bind(('0.0.0.0', PORT))
+def main():
+    #Creates the host socket, finds the ip address(hostName) and port, and binds the socket to the ip and port
+    CreateNewSocket()
+    print(f"Server Listening on {HOSTNAME}:{str(PORT)}")
+    ClientSocket, ClientAddr= HostSocket.accept()
+    print("Found Client")
+    while(True):
+        try:
+            SendMessage(ClientSocket)
+        except ConnectionResetError:
+            print("Lost Connection to Client,\n" \
+            "Reconnecting...")
+            ClientSocket = ListenForClient()
+       
 
-#Begins looking for clients and connects to them
-HostSocket.listen(CLIENTS_ALLOWED)
-print(f"Server Listening on {hostName}:{str(PORT)}")
-Client_Socket, Client_Addr= HostSocket.accept()
-
-#Notifies the host and the client that a connection has been made
-print("Found Client")
-while(True):
-    SendMessage(Client_Socket)
+if(__name__ == "__main__"):
+     main()
