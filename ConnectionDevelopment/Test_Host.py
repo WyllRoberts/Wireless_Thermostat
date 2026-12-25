@@ -20,45 +20,32 @@ def ListenForClient():
     HostSocket.settimeout(None)
     print(f"Server Listening on {HOSTNAME}:{str(PORT)}")
     ClientSocket, ClientAddr= HostSocket.accept()
-    HostSocket.settimeout(15)
+    ClientSocket.settimeout(15)
     print("Found Client")
     return ClientSocket
 
-def SendMessage(socket:socket.socket):
-         messageYetToSend = True
-         while(messageYetToSend):
-            try:
-                time.sleep(CHECK_INTERVAL)
-                message = "Test Message"
-                print("Sending Message")
-                socket.send(message.encode())
-                messageReceived = socket.recv(1024)
-                if(messageReceived.decode() == 'T'):
-                     continue
-                else:
-                     raise ConnectionAbortedError
-                messageYetToSend = True
-            except ConnectionAbortedError:
-                ListenForClient()
-                print("Error occured when trying to send message. \n"
-                "Reestablishing Connection\n")
-            except TimeoutError:
-                 print("Response from client not received, Assuming lost connection")
-                 ListenForClient()
+def SendMessage(ClientSocket:socket.socket):
+    while True:
+        time.sleep(CHECK_INTERVAL)
+        message = "Test Message"
+        print("Sending Message")
+        ClientSocket.sendall(message.encode())
+        messageReceived = ClientSocket.recv(1024)
+        if messageReceived != b'T':
+            raise ConnectionError("Client disconnected or sent an invalid response")
 
 def main():
     #Creates the host socket, finds the ip address(hostName) and port, and binds the socket to the ip and port
     CreateNewSocket()
     print(f"Server Listening on {HOSTNAME}:{str(PORT)}")
-    ClientSocket, ClientAddr= HostSocket.accept()
-    print("Found Client")
-    while(True):
+    while True:
+        ClientSocket = ListenForClient()
         try:
             SendMessage(ClientSocket)
-        except ConnectionResetError:
-            print("Lost Connection to Client,\n" \
-            "Reconnecting...")
-            ClientSocket = ListenForClient()
+        except OSError as ex:
+            print(f"Lost connection to client ({ex}), reconnecting...")
+        finally:
+            ClientSocket.close()
        
 
 if(__name__ == "__main__"):
