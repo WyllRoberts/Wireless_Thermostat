@@ -11,6 +11,7 @@ HOSTNAME = socket.gethostbyname_ex(socket.gethostname())
 def CreateNewSocket():
     global HostSocket
     HostSocket = socket.socket(socket.AF_INET)
+    HostSocket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     HostSocket.bind(('0.0.0.0', PORT))
     HostSocket.listen(CLIENTS_ALLOWED)
 
