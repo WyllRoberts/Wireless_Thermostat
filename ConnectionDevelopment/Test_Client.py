@@ -38,7 +38,6 @@ def Connect(CltSocket:socket):
         print("Connecting")
         time.sleep(random.randint(0, RECONNECT_TIMEOUT_MAX))
         try:
-            
             CltSocket.connect((HostIP, 5000))
             print("Connected")
             notConnected = False
@@ -74,10 +73,11 @@ def main():
     while(True):
         try:
             ReceiveMessages(ClientSocket)
-        except ConnectionResetError:
+        except ConnectionResetError: #Occurs when the host crashes and notifies the clients of the failure
             print("Server Closed, Attempting to Reconnect")
             ClientSocket = Connect(ClientSocket)
-        except OSError as ex:
+        except OSError as ex: #Occurs when the host disconnects from the network and can't notify the clients
             ClientSocket = CreateConnection()
+            ClientSocket = Connect(ClientSocket)
 if(__name__ == "__main__"):
     main()
